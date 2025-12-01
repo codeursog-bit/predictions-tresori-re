@@ -1,0 +1,1959 @@
+
+// // generator client {
+// //   provider = "prisma-client-js"
+// // }
+
+// // // ❌ SUPPRIMÉ : generator python (pas besoin, Python lit juste le JSON)
+
+// // // ============================================================================
+// // // BASE DE DONNÉES
+// // // ============================================================================
+
+// // datasource db {
+// //   provider = "sqlite"
+// //   url      = env("DATABASE_URL")
+// // }
+
+// // // ============================================================================
+// // // 1. ENTREPRISES
+// // // ============================================================================
+
+// // model Company {
+// //   id             String   @id @default(uuid())
+// //   name           String
+// //   email          String   @unique
+// //   currentBalance Float    @default(0) @map("current_balance")
+// //   currency       String   @default("GNF")
+// //   country        String   @default("CI")  // Nouveau : code pays pour les fêtes
+// //   createdAt      DateTime @default(now()) @map("created_at")
+// //   updatedAt      DateTime @updatedAt @map("updated_at")
+
+// //   // Relations
+// //   transactions Transaction[]
+// //   invoices     Invoice[]
+// //   payments     Payment[]
+// //   predictions  Prediction[]
+// //   clientStats  ClientStats[]
+
+// //   @@map("companies")
+// // }
+
+// // // ============================================================================
+// // // 2. TRANSACTIONS (Flux de trésorerie historiques)
+// // // ============================================================================
+
+// // model Transaction {
+// //   id          String   @id @default(uuid())
+// //   companyId   String   @map("company_id")
+  
+// //   date        DateTime
+// //   amount      Float
+// //   type        String?  // 'inflow', 'outflow'
+// //   category    String?  // 'sale', 'expense', 'salary', etc.
+  
+// //   // Optionnel : Lien client/fournisseur
+// //   clientId    String?  @map("client_id")
+// //   clientName  String?  @map("client_name")
+  
+// //   description String?
+// //   reference   String?  @unique
+  
+// //   createdAt   DateTime @default(now()) @map("created_at")
+
+// //   // Relations
+// //   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+// //   @@index([companyId, date])
+// //   @@map("transactions")
+// // }
+
+// // // ============================================================================
+// // // 3. FACTURES IMPAYÉES (À recevoir)
+// // // ============================================================================
+
+// // model Invoice {
+// //   id            String   @id @default(uuid())
+// //   companyId     String   @map("company_id")
+  
+// //   invoiceNumber String   @unique @map("invoice_number")
+// //   clientId      String?  @map("client_id")
+// //   clientName    String   @map("client_name")
+  
+// //   amount        Float
+// //   dueDate       DateTime @map("due_date")
+  
+// //   isPaid        Boolean  @default(false) @map("is_paid")
+// //   paidDate      DateTime? @map("paid_date")
+// //   daysOverdue   Int      @default(0) @map("days_overdue")
+  
+// //   // 🎯 Probabilité de paiement (utilisée par Python)
+// //   probability   Float    @default(0.8)
+  
+// //   description   String?
+// //   createdAt     DateTime @default(now()) @map("created_at")
+// //   updatedAt     DateTime @updatedAt @map("updated_at")
+
+// //   // Relations
+// //   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+// //   @@index([companyId, isPaid])
+// //   @@index([clientId])
+// //   @@map("invoices")
+// // }
+
+// // // ============================================================================
+// // // 4. PAIEMENTS À FAIRE (À payer)
+// // // ============================================================================
+
+// // model Payment {
+// //   id            String   @id @default(uuid())
+// //   companyId     String   @map("company_id")
+  
+// //   paymentNumber String   @unique @map("payment_number")
+// //   supplierName  String   @map("supplier_name")
+  
+// //   amount        Float
+// //   dueDate       DateTime @map("due_date")
+  
+// //   isPaid        Boolean  @default(false) @map("is_paid")
+// //   paidDate      DateTime? @map("paid_date")
+  
+// //   category      String?  // 'salary', 'supplier', 'rent', 'utilities'
+// //   isFlexible    Boolean  @default(false) @map("is_flexible")  // Peut être négocié ?
+  
+// //   description   String?
+// //   createdAt     DateTime @default(now()) @map("created_at")
+// //   updatedAt     DateTime @updatedAt @map("updated_at")
+
+// //   // Relations
+// //   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+// //   @@index([companyId, isPaid])
+// //   @@map("payments")
+// // }
+
+// // // ============================================================================
+// // // 5. PRÉDICTIONS (Historique des runs)
+// // // ============================================================================
+
+// // model Prediction {
+// //   id              String   @id @default(uuid())
+// //   companyId       String   @map("company_id")
+  
+// //   predictionDays  Int      @map("prediction_days")
+// //   currentBalance  Float    @map("current_balance")
+  
+// //   alertsCount     Int      @default(0) @map("alerts_count")
+// //   trend           String   // 'positive', 'negative', 'neutral'
+  
+// //   // Résultat JSON complet
+// //   result          String   // Stringifié
+  
+// //   // Métadonnées
+// //   eventsUsed      Int      @default(0) @map("events_used")
+// //   modelVersion    String   @default("2.0") @map("model_version")
+  
+// //   createdAt       DateTime @default(now()) @map("created_at")
+
+// //   // Relations
+// //   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+// //   @@index([companyId, createdAt])
+// //   @@map("predictions")
+// // }
+
+// // // ============================================================================
+// // // 6. STATISTIQUES CLIENTS (Pour fiabilité paiements)
+// // // ============================================================================
+
+// // model ClientStats {
+// //   id                String   @id @default(uuid())
+// //   companyId         String   @map("company_id")
+// //   clientId          String   @map("client_id")
+// //   clientName        String   @map("client_name")
+  
+// //   // Historique de paiement
+// //   totalInvoices     Int      @default(0) @map("total_invoices")
+// //   paidOnTime        Int      @default(0) @map("paid_on_time")
+// //   averageDelayDays  Float    @default(0) @map("average_delay_days")
+  
+// //   // 🎯 SCORE DE FIABILITÉ (0-1) - Utilisé par Python
+// //   reliabilityScore  Float    @default(0.8) @map("reliability_score")
+  
+// //   // Dernière activité
+// //   lastInvoiceDate   DateTime? @map("last_invoice_date")
+// //   lastPaymentDate   DateTime? @map("last_payment_date")
+  
+// //   createdAt         DateTime @default(now()) @map("created_at")
+// //   updatedAt         DateTime @updatedAt @map("updated_at")
+  
+// //   // Relations
+// //   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+// //   @@unique([companyId, clientId])
+// //   @@index([companyId])
+// //   @@map("client_stats")
+// // }
+
+// // // ============================================================================
+// // // 7. ALERTES GÉNÉRÉES
+// // // ============================================================================
+
+// // model Alert {
+// //   id          String   @id @default(uuid())
+// //   companyId   String   @map("company_id")
+  
+// //   severity    String   // "INFO", "WARNING", "CRITICAL"
+// //   type        String   // "LOW_BALANCE", "DEFICIT_RISK", "PAYMENT_DUE"
+  
+// //   title       String
+// //   message     String
+  
+// //   // Date concernée
+// //   alertDate   DateTime @map("alert_date")
+// //   daysUntil   Int      @map("days_until")
+  
+// //   // Données contextuelles
+// //   balance     Float?
+// //   metadata    String?  // JSON stringifié
+  
+// //   // Statut
+// //   isRead      Boolean  @default(false) @map("is_read")
+// //   isResolved  Boolean  @default(false) @map("is_resolved")
+  
+// //   createdAt   DateTime @default(now()) @map("created_at")
+// //   updatedAt   DateTime @updatedAt @map("updated_at")
+  
+// //   @@index([companyId, severity, isRead])
+// //   @@map("alerts")
+// // }
+
+
+
+// // ============================================================================
+// // backend/prisma/schema.prisma - VERSION COMPLÈTE AVEC AUTH
+// // ============================================================================
+
+// generator client {
+//   provider = "prisma-client-js"
+// }
+
+// datasource db {
+//   provider = "sqlite"
+//   url      = env("DATABASE_URL")
+// }
+
+// // ============================================================================
+// // 1. UTILISATEURS (NOUVEAU !)
+// // ============================================================================
+
+// model User {
+//   id        String   @id @default(uuid())
+//   email     String   @unique
+//   password  String   // Haché avec bcrypt
+//   name      String
+//   phone     String?
+  
+//   // Rôle : USER (client normal), ADMIN (employé), SUPERADMIN (vous)
+//   role      String   @default("USER")
+  
+//   // Statut du compte
+//   isActive  Boolean  @default(true)
+//   isVerified Boolean @default(false)
+  
+//   // Tokens
+//   refreshToken String? @map("refresh_token")
+//   resetToken   String? @map("reset_token")
+//   resetTokenExpiry DateTime? @map("reset_token_expiry")
+  
+//   // Relations
+//   companies Company[] // Ses entreprises
+  
+//   createdAt DateTime @default(now()) @map("created_at")
+//   updatedAt DateTime @updatedAt @map("updated_at")
+  
+//   @@map("users")
+// }
+
+// // ============================================================================
+// // 2. ENTREPRISES (MODIFIÉ - ajout ownerId)
+// // ============================================================================
+
+// model Company {
+//   id             String   @id @default(uuid())
+//   name           String
+//   email          String   @unique
+//   currentBalance Float    @default(0) @map("current_balance")
+//   currency       String   @default("FCFA")
+//   country        String   @default("CI")
+  
+//   // ⭐ NOUVEAU : Propriétaire
+//   ownerId        String   @map("owner_id")
+//   owner          User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  
+//   // ⭐ NOUVEAU : Plan & Subscription
+//   plan           String   @default("FREE") // FREE, STARTER, PRO, ENTERPRISE
+//   planExpiry     DateTime? @map("plan_expiry")
+//   isActive       Boolean  @default(true) @map("is_active")
+  
+//   // ⭐ NOUVEAU : Limites par plan
+//   maxPredictions Int      @default(5) @map("max_predictions") // Prédictions/mois
+//   maxUsers       Int      @default(1) @map("max_users")       // Utilisateurs autorisés
+  
+//   createdAt      DateTime @default(now()) @map("created_at")
+//   updatedAt      DateTime @updatedAt @map("updated_at")
+
+//   // Relations
+//   transactions Transaction[]
+//   invoices     Invoice[]
+//   payments     Payment[]
+//   predictions  Prediction[]
+//   clientStats  ClientStats[]
+
+//   @@map("companies")
+// }
+
+// // ============================================================================
+// // 3. TRANSACTIONS (Inchangé)
+// // ============================================================================
+
+// model Transaction {
+//   id          String   @id @default(uuid())
+//   companyId   String   @map("company_id")
+  
+//   date        DateTime
+//   amount      Float
+//   type        String?  // 'inflow', 'outflow'
+//   category    String?
+  
+//   clientId    String?  @map("client_id")
+//   clientName  String?  @map("client_name")
+  
+//   description String?
+//   reference   String?  @unique
+  
+//   createdAt   DateTime @default(now()) @map("created_at")
+
+//   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, date])
+//   @@map("transactions")
+// }
+
+// // ============================================================================
+// // 4. FACTURES (Inchangé)
+// // ============================================================================
+
+// model Invoice {
+//   id            String   @id @default(uuid())
+//   companyId     String   @map("company_id")
+  
+//   invoiceNumber String   @unique @map("invoice_number")
+//   clientId      String?  @map("client_id")
+//   clientName    String   @map("client_name")
+  
+//   amount        Float
+//   dueDate       DateTime @map("due_date")
+  
+//   isPaid        Boolean  @default(false) @map("is_paid")
+//   paidDate      DateTime? @map("paid_date")
+//   daysOverdue   Int      @default(0) @map("days_overdue")
+  
+//   probability   Float    @default(0.8)
+  
+//   description   String?
+//   createdAt     DateTime @default(now()) @map("created_at")
+//   updatedAt     DateTime @updatedAt @map("updated_at")
+
+//   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, isPaid])
+//   @@index([clientId])
+//   @@map("invoices")
+// }
+
+// // ============================================================================
+// // 5. PAIEMENTS (Inchangé)
+// // ============================================================================
+
+// model Payment {
+//   id            String   @id @default(uuid())
+//   companyId     String   @map("company_id")
+  
+//   paymentNumber String   @unique @map("payment_number")
+//   supplierName  String   @map("supplier_name")
+  
+//   amount        Float
+//   dueDate       DateTime @map("due_date")
+  
+//   isPaid        Boolean  @default(false) @map("is_paid")
+//   paidDate      DateTime? @map("paid_date")
+  
+//   category      String?
+//   isFlexible    Boolean  @default(false) @map("is_flexible")
+  
+//   description   String?
+//   createdAt     DateTime @default(now()) @map("created_at")
+//   updatedAt     DateTime @updatedAt @map("updated_at")
+
+//   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, isPaid])
+//   @@map("payments")
+// }
+
+// // ============================================================================
+// // 6. PRÉDICTIONS (Inchangé)
+// // ============================================================================
+
+// model Prediction {
+//   id              String   @id @default(uuid())
+//   companyId       String   @map("company_id")
+  
+//   predictionDays  Int      @map("prediction_days")
+//   currentBalance  Float    @map("current_balance")
+  
+//   alertsCount     Int      @default(0) @map("alerts_count")
+//   trend           String
+  
+//   result          String   // JSON stringifié
+  
+//   eventsUsed      Int      @default(0) @map("events_used")
+//   modelVersion    String   @default("2.0") @map("model_version")
+  
+//   createdAt       DateTime @default(now()) @map("created_at")
+
+//   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, createdAt])
+//   @@map("predictions")
+// }
+
+// // ============================================================================
+// // 7. STATISTIQUES CLIENTS (Inchangé)
+// // ============================================================================
+
+// model ClientStats {
+//   id                String   @id @default(uuid())
+//   companyId         String   @map("company_id")
+//   clientId          String   @map("client_id")
+//   clientName        String   @map("client_name")
+  
+//   totalInvoices     Int      @default(0) @map("total_invoices")
+//   paidOnTime        Int      @default(0) @map("paid_on_time")
+//   averageDelayDays  Float    @default(0) @map("average_delay_days")
+  
+//   reliabilityScore  Float    @default(0.8) @map("reliability_score")
+  
+//   lastInvoiceDate   DateTime? @map("last_invoice_date")
+//   lastPaymentDate   DateTime? @map("last_payment_date")
+  
+//   createdAt         DateTime @default(now()) @map("created_at")
+//   updatedAt         DateTime @updatedAt @map("updated_at")
+  
+//   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+//   @@unique([companyId, clientId])
+//   @@index([companyId])
+//   @@map("client_stats")
+// }
+
+// // ============================================================================
+// // 8. ALERTES (Inchangé)
+// // ============================================================================
+
+// model Alert {
+//   id          String   @id @default(uuid())
+//   companyId   String   @map("company_id")
+  
+//   severity    String   // "INFO", "WARNING", "CRITICAL"
+//   type        String   // "LOW_BALANCE", "DEFICIT_RISK", "PAYMENT_DUE"
+  
+//   title       String
+//   message     String
+  
+//   alertDate   DateTime @map("alert_date")
+//   daysUntil   Int      @map("days_until")
+  
+//   balance     Float?
+//   metadata    String?  // JSON stringifié
+  
+//   isRead      Boolean  @default(false) @map("is_read")
+//   isResolved  Boolean  @default(false) @map("is_resolved")
+  
+//   createdAt   DateTime @default(now()) @map("created_at")
+//   updatedAt   DateTime @updatedAt @map("updated_at")
+  
+//   @@index([companyId, severity, isRead])
+//   @@map("alerts")
+// }
+
+
+
+
+
+
+
+// // ============================================================================
+// // BASE DE DONNÉES - PRISMA SCHÉMA
+// // Version: V2.0 - Ajout Clients, Produits et Items Factures
+// // ============================================================================
+
+// generator client {
+//   provider = "prisma-client-js"
+// }
+
+// datasource db {
+//   provider = "sqlite"
+//   url      = env("DATABASE_URL")
+// }
+
+// // ============================================================================
+// // 1. UTILISATEURS
+// // ============================================================================
+
+// model User {
+//   id               String    @id @default(uuid())
+//   email            String    @unique
+//   password         String    // Haché avec bcrypt
+//   name             String
+//   phone            String?
+
+//   role             String    @default("USER")
+//   isActive         Boolean   @default(true)
+//   isVerified       Boolean   @default(false)
+
+//   refreshToken     String?   @map("refresh_token")
+//   resetToken       String?   @map("reset_token")
+//   resetTokenExpiry DateTime? @map("reset_token_expiry")
+
+//   // Relations
+//   companies        Company[] // Ses entreprises
+
+//   createdAt        DateTime  @default(now()) @map("created_at")
+//   updatedAt        DateTime  @updatedAt @map("updated_at")
+
+//   @@map("users")
+// }
+
+// // ============================================================================
+// // 2. ENTREPRISES (MODIFIÉ - Ajout relations Customers/Products)
+// // ============================================================================
+
+// model Company {
+//   id             String    @id @default(uuid())
+//   name           String
+//   email          String    @unique
+//   currentBalance Float     @default(0) @map("current_balance")
+//   currency       String    @default("FCFA")
+//   country        String    @default("CI")
+
+//   ownerId        String    @map("owner_id")
+//   owner          User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+//   plan           String    @default("FREE")
+//   planExpiry     DateTime? @map("plan_expiry")
+//   isActive       Boolean   @default(true) @map("is_active")
+
+//   maxPredictions Int       @default(5) @map("max_predictions")
+//   maxUsers       Int       @default(1) @map("max_users")
+
+//   createdAt      DateTime  @default(now()) @map("created_at")
+//   updatedAt      DateTime  @updatedAt @map("updated_at")
+
+//   // Relations AJOUTÉES
+//   transactions   Transaction[]
+//   invoices       Invoice[]
+//   payments       Payment[]
+//   predictions    Prediction[]
+//   clientStats    ClientStats[]
+  
+//   // ⭐ NOUVELLES RELATIONS
+//   customers      Customer[]
+//   products       Product[]
+
+//   @@map("companies")
+// }
+
+
+// // ============================================================================
+// // ⭐ NOUVEAU : 3. CLIENTS (Customer)
+// // ============================================================================
+
+// model Customer {
+//   id                String    @id @default(uuid())
+//   companyId         String    @map("company_id") // Harmonisé avec Company
+//   name              String
+//   email             String?
+//   phone             String?
+//   address           String?
+//   creditLimit       Float?    @default(0) // Converti en Float
+//   paymentTerms      Int?      @default(30) // Nombre de jours
+
+//   // Stats calculées
+//   totalPurchases    Float?    @default(0) // Converti en Float
+//   totalPaid         Float?    @default(0) // Converti en Float
+//   avgPaymentDelay   Int?      @default(0)
+//   creditScore       Float?    @default(0.5) // 0.0 à 1.0
+
+//   createdAt         DateTime  @default(now())
+//   updatedAt         DateTime  @updatedAt
+
+//   // Relations
+//   company           Company   @relation(fields: [companyId], references: [id])
+//   invoices          Invoice[] // Factures émises à ce client
+
+//   @@index([companyId])
+//   @@unique([companyId, name]) // Un nom de client doit être unique par organisation
+//   @@map("customers")
+// }
+
+// // ============================================================================
+// // ⭐ NOUVEAU : 4. PRODUITS (Product)
+// // ============================================================================
+
+// model Product {
+//   id                String    @id @default(uuid())
+//   companyId         String    @map("company_id") // Harmonisé avec Company
+//   sku               String?   // Stock Keeping Unit (référence interne)
+//   name              String
+//   description       String?
+//   category          String?
+
+//   purchasePrice     Float?    @default(0) // Prix d'achat unitaire (Converti en Float)
+//   sellingPrice      Float     @default(0) // Prix de vente unitaire (Converti en Float)
+
+//   stockQuantity     Int       @default(0)
+//   minStockLevel     Int?      // Niveau minimum pour alerte
+
+//   isActive          Boolean   @default(true) // Soft delete
+
+//   createdAt         DateTime  @default(now())
+//   updatedAt         DateTime  @updatedAt
+
+//   // Relations
+//   company           Company   @relation(fields: [companyId], references: [id])
+//   invoiceItems      InvoiceItem[] // Lignes de factures contenant ce produit
+
+//   @@index([companyId])
+//   @@unique([companyId, sku]) // SKU doit être unique par organisation
+//   @@map("products")
+// }
+
+
+// // ============================================================================
+// // 5. TRANSACTIONS (Inchangé)
+// // ============================================================================
+
+// model Transaction {
+//   id          String   @id @default(uuid())
+//   companyId   String   @map("company_id")
+
+//   date        DateTime
+//   amount      Float
+//   type        String?  // 'inflow', 'outflow'
+//   category    String?
+
+//   clientId    String?  @map("client_id") // Maintenu pour la compatibilité historique
+//   clientName  String?  @map("client_name")
+
+//   description String?
+//   reference   String?  @unique
+
+//   createdAt   DateTime @default(now()) @map("created_at")
+
+//   company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, date])
+//   @@map("transactions")
+// }
+
+// // ============================================================================
+// // 6. FACTURES IMPAYÉES (Invoice - MODIFIÉ pour relation forte)
+// // ============================================================================
+
+// model Invoice {
+//   id            String    @id @default(uuid())
+//   companyId     String    @map("company_id")
+
+//   invoiceNumber String    @unique @map("invoice_number")
+  
+//   // ⭐ REMPLACÉ: clientId/clientName par une relation forte
+//   customerId    String    @map("customer_id")
+//   customer      Customer  @relation(fields: [customerId], references: [id]) // Lien vers le client
+  
+//   amount        Float     // Montant total avant paiement (Utilisation de Float)
+//   dueDate       DateTime  @map("due_date")
+
+//   isPaid        Boolean   @default(false) @map("is_paid")
+//   paidDate      DateTime? @map("paid_date")
+//   daysOverdue   Int       @default(0) @map("days_overdue")
+
+//   probability   Float     @default(0.8)
+
+//   description   String?
+//   createdAt     DateTime  @default(now()) @map("created_at")
+//   updatedAt     DateTime  @updatedAt @map("updated_at")
+  
+//   // ⭐ NOUVELLE RELATION
+//   items         InvoiceItem[] // Détails des produits/services facturés
+
+//   company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, isPaid])
+//   @@index([customerId]) // Index sur le nouveau FK
+//   @@map("invoices")
+// }
+
+
+// // ============================================================================
+// // ⭐ NOUVEAU : 7. DÉTAILS DE FACTURE (InvoiceItem)
+// // ============================================================================
+
+// model InvoiceItem {
+//     id                String    @id @default(uuid())
+//     invoiceId         String    @map("invoice_id")
+//     productId         String?   @map("product_id") // Peut être null si c'est un service unique
+//     description       String
+//     quantity          Float     // Utilisation de Float pour la quantité
+//     unitPrice         Float     // Utilisation de Float pour le prix unitaire
+//     totalPrice        Float     // Utilisation de Float pour le prix total
+
+//     // Relations
+//     invoice           Invoice   @relation(fields: [invoiceId], references: [id])
+//     product           Product?  @relation(fields: [productId], references: [id])
+
+//     @@index([invoiceId, productId])
+//     @@map("invoice_items")
+// }
+
+// // ============================================================================
+// // 8. PAIEMENTS (Inchangé)
+// // ============================================================================
+
+// model Payment {
+//   id            String    @id @default(uuid())
+//   companyId     String    @map("company_id")
+
+//   paymentNumber String    @unique @map("payment_number")
+//   supplierName  String    @map("supplier_name")
+
+//   amount        Float
+//   dueDate       DateTime  @map("due_date")
+
+//   isPaid        Boolean   @default(false) @map("is_paid")
+//   paidDate      DateTime? @map("paid_date")
+
+//   category      String?
+//   isFlexible    Boolean   @default(false) @map("is_flexible")
+
+//   description   String?
+//   createdAt     DateTime  @default(now()) @map("created_at")
+//   updatedAt     DateTime  @updatedAt @map("updated_at")
+
+//   company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, isPaid])
+//   @@map("payments")
+// }
+
+// // ============================================================================
+// // 9. PRÉDICTIONS (Inchangé)
+// // ============================================================================
+
+// model Prediction {
+//   id             String    @id @default(uuid())
+//   companyId      String    @map("company_id")
+
+//   predictionDays Int       @map("prediction_days")
+//   currentBalance Float     @map("current_balance")
+
+//   alertsCount    Int       @default(0) @map("alerts_count")
+//   trend          String
+
+//   result         String    // JSON stringifié
+
+//   eventsUsed     Int       @default(0) @map("events_used")
+//   modelVersion   String    @default("2.0") @map("model_version")
+
+//   createdAt      DateTime  @default(now()) @map("created_at")
+
+//   company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, createdAt])
+//   @@map("predictions")
+// }
+
+// // ============================================================================
+// // 10. STATISTIQUES CLIENTS (Inchangé)
+// // ============================================================================
+
+// model ClientStats {
+//   id               String    @id @default(uuid())
+//   companyId        String    @map("company_id")
+//   // NOTE: clientId n'est pas un FK ici mais un simple ID pour les stats, c'est OK
+//   clientId         String    @map("client_id") 
+//   clientName       String    @map("client_name")
+
+//   totalInvoices    Int       @default(0) @map("total_invoices")
+//   paidOnTime       Int       @default(0) @map("paid_on_time")
+//   averageDelayDays Float     @default(0) @map("average_delay_days")
+
+//   reliabilityScore Float     @default(0.8) @map("reliability_score")
+
+//   lastInvoiceDate  DateTime? @map("last_invoice_date")
+//   lastPaymentDate  DateTime? @map("last_payment_date")
+
+//   createdAt        DateTime  @default(now()) @map("created_at")
+//   updatedAt        DateTime  @updatedAt @map("updated_at")
+
+//   company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@unique([companyId, clientId])
+//   @@index([companyId])
+//   @@map("client_stats")
+// }
+
+// // ============================================================================
+// // 11. ALERTES (Inchangé)
+// // ============================================================================
+
+// model Alert {
+//   id          String    @id @default(uuid())
+//   companyId   String    @map("company_id")
+
+//   severity    String    // "INFO", "WARNING", "CRITICAL"
+//   type        String    // "LOW_BALANCE", "DEFICIT_RISK", "PAYMENT_DUE"
+
+//   title       String
+//   message     String
+
+//   alertDate   DateTime  @map("alert_date")
+//   daysUntil   Int       @map("days_until")
+
+//   balance     Float?
+//   metadata    String?   // JSON stringifié
+
+//   isRead      Boolean   @default(false) @map("is_read")
+//   isResolved  Boolean   @default(false) @map("is_resolved")
+
+//   createdAt   DateTime  @default(now()) @map("created_at")
+//   updatedAt   DateTime  @updatedAt @map("updated_at")
+
+//   @@index([companyId, severity, isRead])
+//   @@map("alerts")
+// }
+
+// ============================================================================
+// BASE DE DONNÉES - PRISMA SCHÉMA
+// Version: V3.0 - Facturation Professionnelle Complète
+// ============================================================================
+
+// generator client {
+//   provider = "prisma-client-js"
+// }
+
+// datasource db {
+//   provider = "sqlite"
+//   url      = env("DATABASE_URL")
+// }
+
+// // ============================================================================
+// // 1. UTILISATEURS
+// // ============================================================================
+
+// model User {
+//   id               String    @id @default(uuid())
+//   email            String    @unique
+//   password         String
+//   name             String
+//   phone            String?
+
+//   role             String    @default("USER")
+//   isActive         Boolean   @default(true)
+//   isVerified       Boolean   @default(false)
+
+//   refreshToken     String?   @map("refresh_token")
+//   resetToken       String?   @map("reset_token")
+//   resetTokenExpiry DateTime? @map("reset_token_expiry")
+
+//   companies        Company[]
+
+//   createdAt        DateTime  @default(now()) @map("created_at")
+//   updatedAt        DateTime  @updatedAt @map("updated_at")
+
+//   @@map("users")
+// }
+
+// // ============================================================================
+// // 2. ENTREPRISES
+// // ============================================================================
+
+// model Company {
+//   id             String    @id @default(uuid())
+//   name           String
+//   email          String    @unique
+//   currentBalance Float     @default(0) @map("current_balance")
+//   currency       String    @default("FCFA")
+//   country        String    @default("CI")
+
+//   ownerId        String    @map("owner_id")
+//   owner          User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+//   plan           String    @default("FREE")
+//   planExpiry     DateTime? @map("plan_expiry")
+//   isActive       Boolean   @default(true) @map("is_active")
+
+//   maxPredictions Int       @default(5) @map("max_predictions")
+//   maxUsers       Int       @default(1) @map("max_users")
+
+//   createdAt      DateTime  @default(now()) @map("created_at")
+//   updatedAt      DateTime  @updatedAt @map("updated_at")
+
+//   transactions   Transaction[]
+//   invoices       Invoice[]
+//   payments       Payment[]
+//   predictions    Prediction[]
+//   clientStats    ClientStats[]
+//   customers      Customer[]
+//   products       Product[]
+
+//   @@map("companies")
+// }
+
+// // ============================================================================
+// // 3. CLIENTS
+// // ============================================================================
+
+// model Customer {
+//   id              String    @id @default(uuid())
+//   companyId       String    @map("company_id")
+//   name            String
+//   email           String?
+//   phone           String?
+//   address         String?
+//   creditLimit     Float     @default(0)
+//   paymentTerms    Int       @default(30)
+
+//   totalPurchases  Float     @default(0) @map("total_purchases")
+//   totalPaid       Float     @default(0) @map("total_paid")
+//   avgPaymentDelay Int       @default(0) @map("avg_payment_delay")
+//   creditScore     Float     @default(0.5) @map("credit_score")
+
+//   createdAt       DateTime  @default(now())
+//   updatedAt       DateTime  @updatedAt
+
+//   company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+//   invoices        Invoice[]
+
+//   @@index([companyId])
+//   @@unique([companyId, name])
+//   @@map("customers")
+// }
+
+// // ============================================================================
+// // 4. PRODUITS
+// // ============================================================================
+
+// model Product {
+//   id            String    @id @default(uuid())
+//   companyId     String    @map("company_id")
+//   sku           String?
+//   name          String
+//   description   String?
+//   category      String?
+
+//   purchasePrice Float     @default(0) @map("purchase_price")
+//   sellingPrice  Float     @default(0) @map("selling_price")
+
+//   stockQuantity Int       @default(0) @map("stock_quantity")
+//   minStockLevel Int?      @map("min_stock_level")
+
+//   isActive      Boolean   @default(true) @map("is_active")
+
+//   createdAt     DateTime  @default(now())
+//   updatedAt     DateTime  @updatedAt
+
+//   company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+//   invoiceItems  InvoiceItem[]
+
+//   @@index([companyId])
+//   @@unique([companyId, sku])
+//   @@map("products")
+// }
+
+// // ============================================================================
+// // 5. TRANSACTIONS
+// // ============================================================================
+
+// model Transaction {
+//   id          String   @id @default(uuid())
+//   companyId   String   @map("company_id")
+
+//   date        DateTime
+//   amount      Float
+//   type        String?
+//   category    String?
+
+//   clientId    String?  @map("client_id")
+//   clientName  String?  @map("client_name")
+
+//   description String?
+//   reference   String?  @unique
+
+//   createdAt   DateTime @default(now()) @map("created_at")
+
+//   company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, date])
+//   @@map("transactions")
+// }
+
+// // ============================================================================
+// // 6. FACTURES - VERSION PROFESSIONNELLE COMPLÈTE
+// // ============================================================================
+
+// model Invoice {
+//   id              String    @id @default(uuid())
+//   companyId       String    @map("company_id")
+  
+//   // IDENTIFICATION
+//   invoiceNumber   String    @unique @map("invoice_number")
+//   reference       String?
+  
+//   // CLIENT
+//   customerId      String    @map("customer_id")
+  
+//   // DATES
+//   issueDate       DateTime  @default(now()) @map("issue_date")
+//   dueDate         DateTime  @map("due_date")
+//   paidDate        DateTime? @map("paid_date")
+  
+//   // MONTANTS DÉTAILLÉS
+//   subtotalHT      Float     @default(0) @map("subtotal_ht")
+//   discountAmount  Float     @default(0) @map("discount_amount")
+//   totalTax        Float     @default(0) @map("total_tax")
+//   totalTTC        Float     @map("total_ttc")
+  
+//   amount          Float     @default(0) // Déprécié, gardé pour compatibilité
+//   currency        String    @default("FCFA")
+  
+//   // STATUTS
+//   status          String    @default("DRAFT") // DRAFT, SENT, VIEWED, PARTIAL, PAID, OVERDUE, CANCELLED, REFUNDED
+  
+//   isPaid          Boolean   @default(false) @map("is_paid")
+//   paymentStatus   String    @default("PENDING") @map("payment_status") // PENDING, PARTIAL, PAID, FAILED
+//   amountPaid      Float     @default(0) @map("amount_paid")
+//   amountDue       Float     @map("amount_due")
+//   daysOverdue     Int       @default(0) @map("days_overdue")
+  
+//   // PRÉDICTION & RISQUES
+//   probability     Float     @default(0.8)
+//   riskLevel       String    @default("LOW") @map("risk_level") // LOW, MEDIUM, HIGH, CRITICAL
+  
+//   // CONDITIONS DE PAIEMENT
+//   paymentTerms    Int       @default(30) @map("payment_terms")
+//   paymentMethod   String?   @map("payment_method") // CASH, BANK_TRANSFER, MOBILE_MONEY, CHEQUE, CARD
+  
+//   // NOTES & DESCRIPTIONS
+//   description     String?
+//   notes           String?
+//   terms           String?
+  
+//   // SUIVI & RELANCES
+//   reminderSent    Boolean   @default(false) @map("reminder_sent")
+//   reminderDate    DateTime? @map("reminder_date")
+//   reminderCount   Int       @default(0) @map("reminder_count")
+  
+//   viewedAt        DateTime? @map("viewed_at")
+//   viewCount       Int       @default(0) @map("view_count")
+  
+//   // DOCUMENTS
+//   pdfUrl          String?   @map("pdf_url")
+//   attachments     String?
+  
+//   // MÉTADONNÉES
+//   tags            String?
+//   metadata        String?
+  
+//   createdAt       DateTime  @default(now()) @map("created_at")
+//   updatedAt       DateTime  @updatedAt @map("updated_at")
+  
+//   // RELATIONS
+//   company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+//   customer        Customer  @relation(fields: [customerId], references: [id])
+//   items           InvoiceItem[]
+//   payments        InvoicePayment[]
+  
+//   @@index([companyId, status])
+//   @@index([companyId, isPaid])
+//   @@index([customerId])
+//   @@index([dueDate])
+//   @@index([status, dueDate])
+//   @@map("invoices")
+// }
+
+// // ============================================================================
+// // 7. LIGNES DE FACTURE - DÉTAILLÉES
+// // ============================================================================
+
+// model InvoiceItem {
+//   id             String    @id @default(uuid())
+//   invoiceId      String    @map("invoice_id")
+//   productId      String?   @map("product_id")
+  
+//   // DESCRIPTION
+//   description    String
+//   category       String?
+  
+//   // QUANTITÉS & PRIX
+//   quantity       Float
+//   unitPrice      Float     @map("unit_price")
+  
+//   // REMISES
+//   discountRate   Float     @default(0) @map("discount_rate")
+//   discountAmount Float     @default(0) @map("discount_amount")
+  
+//   // CALCULS DÉTAILLÉS
+//   subtotalHT     Float     @map("subtotal_ht")
+//   taxRate        Float     @default(0.20) @map("tax_rate")
+//   taxAmount      Float     @map("tax_amount")
+//   totalTTC       Float     @map("total_ttc")
+  
+//   totalPrice     Float     @default(0) @map("total_price") // Déprécié
+  
+//   // UNITÉS & MESURES
+//   unit           String?
+  
+//   // MÉTADONNÉES
+//   sortOrder      Int       @default(0) @map("sort_order")
+//   notes          String?
+  
+//   // RELATIONS
+//   invoice        Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+//   product        Product?  @relation(fields: [productId], references: [id])
+  
+//   @@index([invoiceId])
+//   @@index([productId])
+//   @@map("invoice_items")
+// }
+
+// // ============================================================================
+// // 8. PAIEMENTS DE FACTURES (Historique des paiements partiels)
+// // ============================================================================
+
+// model InvoicePayment {
+//   id          String   @id @default(uuid())
+//   invoiceId   String   @map("invoice_id")
+  
+//   amount      Float
+//   paymentDate DateTime @default(now()) @map("payment_date")
+  
+//   method      String   @default("BANK_TRANSFER") // CASH, BANK_TRANSFER, MOBILE_MONEY, CHEQUE, CARD
+//   reference   String?
+  
+//   notes       String?
+  
+//   createdAt   DateTime @default(now()) @map("created_at")
+  
+//   invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  
+//   @@index([invoiceId])
+//   @@map("invoice_payments")
+// }
+
+// // ============================================================================
+// // 9. PAIEMENTS FOURNISSEURS
+// // ============================================================================
+
+// model Payment {
+//   id            String    @id @default(uuid())
+//   companyId     String    @map("company_id")
+
+//   paymentNumber String    @unique @map("payment_number")
+//   supplierName  String    @map("supplier_name")
+
+//   amount        Float
+//   dueDate       DateTime  @map("due_date")
+
+//   isPaid        Boolean   @default(false) @map("is_paid")
+//   paidDate      DateTime? @map("paid_date")
+
+//   category      String?
+//   isFlexible    Boolean   @default(false) @map("is_flexible")
+
+//   description   String?
+//   createdAt     DateTime  @default(now()) @map("created_at")
+//   updatedAt     DateTime  @updatedAt @map("updated_at")
+
+//   company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, isPaid])
+//   @@map("payments")
+// }
+
+// // ============================================================================
+// // 10. PRÉDICTIONS
+// // ============================================================================
+
+// model Prediction {
+//   id             String   @id @default(uuid())
+//   companyId      String   @map("company_id")
+
+//   predictionDays Int      @map("prediction_days")
+//   currentBalance Float    @map("current_balance")
+
+//   alertsCount    Int      @default(0) @map("alerts_count")
+//   trend          String
+
+//   result         String
+
+//   eventsUsed     Int      @default(0) @map("events_used")
+//   modelVersion   String   @default("2.0") @map("model_version")
+
+//   createdAt      DateTime @default(now()) @map("created_at")
+
+//   company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@index([companyId, createdAt])
+//   @@map("predictions")
+// }
+
+// // ============================================================================
+// // 11. STATISTIQUES CLIENTS
+// // ============================================================================
+
+// model ClientStats {
+//   id               String    @id @default(uuid())
+//   companyId        String    @map("company_id")
+//   clientId         String    @map("client_id")
+//   clientName       String    @map("client_name")
+
+//   totalInvoices    Int       @default(0) @map("total_invoices")
+//   paidOnTime       Int       @default(0) @map("paid_on_time")
+//   averageDelayDays Float     @default(0) @map("average_delay_days")
+
+//   reliabilityScore Float     @default(0.8) @map("reliability_score")
+
+//   lastInvoiceDate  DateTime? @map("last_invoice_date")
+//   lastPaymentDate  DateTime? @map("last_payment_date")
+
+//   createdAt        DateTime  @default(now()) @map("created_at")
+//   updatedAt        DateTime  @updatedAt @map("updated_at")
+
+//   company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+//   @@unique([companyId, clientId])
+//   @@index([companyId])
+//   @@map("client_stats")
+// }
+
+// // ============================================================================
+// // 12. ALERTES
+// // ============================================================================
+
+// model Alert {
+//   id          String    @id @default(uuid())
+//   companyId   String    @map("company_id")
+
+//   severity    String
+//   type        String
+
+//   title       String
+//   message     String
+
+//   alertDate   DateTime  @map("alert_date")
+//   daysUntil   Int       @map("days_until")
+
+//   balance     Float?
+//   metadata    String?
+
+//   isRead      Boolean   @default(false) @map("is_read")
+//   isResolved  Boolean   @default(false) @map("is_resolved")
+
+//   createdAt   DateTime  @default(now()) @map("created_at")
+//   updatedAt   DateTime  @updatedAt @map("updated_at")
+
+//   @@index([companyId, severity, isRead])
+//   @@map("alerts")
+// }
+
+
+
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// 1. UTILISATEURS - ✅ CORRIGÉ avec companyId
+// ============================================================================
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  password         String
+  name             String
+  phone            String?
+
+  role             String    @default("USER")
+  isActive         Boolean   @default(true)
+  isVerified       Boolean   @default(false)
+
+  // ✅ AJOUTÉ : Simple référence au companyId (pas de relation bidirectionnelle complexe)
+  companyId        String?   @map("company_id")
+
+  refreshToken     String?   @map("refresh_token")
+  resetToken       String?   @map("reset_token")
+  resetTokenExpiry DateTime? @map("reset_token_expiry")
+
+  // ✅ Relation : Entreprises dont l'utilisateur est propriétaire
+  ownedCompanies   Company[] @relation("CompanyOwner")
+
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([companyId])
+  @@map("users")
+}
+
+// ============================================================================
+// 2. ENTREPRISES - ✅ CORRIGÉ avec relations User
+// ============================================================================
+
+model Company {
+  id             String    @id @default(uuid())
+  name           String
+  email          String    @unique
+  phone          String?
+  address        String?
+  logo           String?
+  website        String?
+  
+  // INFOS LÉGALES
+  taxId          String?   @map("tax_id")
+  registrationNumber String? @map("registration_number")
+  
+  currentBalance Float     @default(0) @map("current_balance")
+  currency       String    @default("FCFA")
+  country        String    @default("CI")
+  timezone       String    @default("Africa/Abidjan")
+
+  // ✅ RELATION PROPRIÉTAIRE (Seule définition avec fields/references)
+  ownerId        String    @map("owner_id")
+  owner          User      @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  // ABONNEMENT
+  plan           String    @default("FREE") // FREE, STARTER, PRO, ENTERPRISE
+  planExpiry     DateTime? @map("plan_expiry")
+  isActive       Boolean   @default(true) @map("is_active")
+  trialEndsAt    DateTime? @map("trial_ends_at")
+
+  maxPredictions Int       @default(5) @map("max_predictions")
+  maxUsers       Int       @default(1) @map("max_users")
+  maxInvoices    Int       @default(50) @map("max_invoices")
+  maxCustomers   Int       @default(20) @map("max_customers")
+
+  // PRÉFÉRENCES
+  defaultPaymentTerms Int @default(30) @map("default_payment_terms")
+  defaultTaxRate Float @default(0.20) @map("default_tax_rate")
+  invoicePrefix String? @map("invoice_prefix")
+  
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  transactions   Transaction[]
+  invoices       Invoice[]
+  payments       Payment[]
+  predictions    Prediction[]
+  clientStats    ClientStats[]
+  customers      Customer[]
+  products       Product[]
+  expenses       Expense[]
+
+  @@map("companies")
+}
+
+// ============================================================================
+// 3. CLIENTS
+// ============================================================================
+
+model Customer {
+  id              String    @id @default(uuid())
+  companyId       String    @map("company_id")
+  
+  // IDENTIFICATION
+  customerNumber  String?   @unique @map("customer_number")
+  name            String
+  email           String?
+  phone           String?
+  mobile          String?
+  website         String?
+  
+  // ADRESSE
+  address         String?
+  city            String?
+  postalCode      String?   @map("postal_code")
+  country         String?
+  
+  // INFOS LÉGALES
+  taxId           String?   @map("tax_id")
+  registrationNumber String? @map("registration_number")
+  
+  // CONTACT
+  contactPerson   String?   @map("contact_person")
+  contactTitle    String?   @map("contact_title")
+  
+  // PARAMÈTRES COMMERCIAUX
+  creditLimit     Float     @default(0) @map("credit_limit")
+  paymentTerms    Int       @default(30) @map("payment_terms")
+  
+  // STATISTIQUES
+  totalPurchases  Float     @default(0) @map("total_purchases")
+  totalPaid       Float     @default(0) @map("total_paid")
+  totalOutstanding Float    @default(0) @map("total_outstanding")
+  avgPaymentDelay Int       @default(0) @map("avg_payment_delay")
+  creditScore     Float     @default(0.8) @map("credit_score")
+  
+  // CATÉGORISATION
+  category        String?
+  tags            String?
+  
+  // STATUT
+  isActive        Boolean   @default(true) @map("is_active")
+  notes           String?
+
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoices        Invoice[]
+
+  @@index([companyId])
+  @@index([companyId, isActive])
+  @@unique([companyId, name])
+  @@map("customers")
+}
+
+// ============================================================================
+// 4. PRODUITS & SERVICES
+// ============================================================================
+
+model Product {
+  id            String    @id @default(uuid())
+  companyId     String    @map("company_id")
+  
+  // IDENTIFICATION
+  sku           String?
+  barcode       String?
+  name          String
+  description   String?
+  category      String?
+  brand         String?
+  
+  // TYPE
+  type          String    @default("PRODUCT") // PRODUCT, SERVICE
+  
+  // PRIX
+  purchasePrice Float     @default(0) @map("purchase_price")
+  sellingPrice  Float     @default(0) @map("selling_price")
+  wholesalePrice Float?   @map("wholesale_price")
+  
+  // TAXES
+  taxRate       Float     @default(0.20) @map("tax_rate")
+  taxIncluded   Boolean   @default(false) @map("tax_included")
+
+  // STOCK (pour produits physiques uniquement)
+  stockQuantity Int       @default(0) @map("stock_quantity")
+  minStockLevel Int?      @map("min_stock_level")
+  maxStockLevel Int?      @map("max_stock_level")
+  reorderPoint  Int?      @map("reorder_point")
+  
+  // UNITÉS
+  unit          String    @default("pcs") // pcs, kg, l, m, etc.
+  
+  // IMAGES & DOCUMENTS
+  imageUrl      String?   @map("image_url")
+  images        String?   // JSON array
+  
+  // FOURNISSEUR
+  supplierId    String?   @map("supplier_id")
+  supplierRef   String?   @map("supplier_ref")
+  
+  // STATUT
+  isActive      Boolean   @default(true) @map("is_active")
+  isFavorite    Boolean   @default(false) @map("is_favorite")
+  
+  // NOTES
+  notes         String?
+
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoiceItems  InvoiceItem[]
+  expenseItems  ExpenseItem[]
+
+  @@index([companyId])
+  @@index([companyId, isActive])
+  @@index([companyId, category])
+  @@unique([companyId, sku])
+  @@map("products")
+}
+
+// ============================================================================
+// 5. TRANSACTIONS (Flux de trésorerie)
+// ============================================================================
+
+model Transaction {
+  id          String   @id @default(uuid())
+  companyId   String   @map("company_id")
+
+  date        DateTime
+  amount      Float
+  type        String   // inflow, outflow
+  category    String?  // sale, purchase, salary, tax, loan, investment, etc.
+
+  clientId    String?  @map("client_id")
+  clientName  String?  @map("client_name")
+  
+  // SOURCES
+  invoiceId   String?  @map("invoice_id")
+  expenseId   String?  @map("expense_id")
+  paymentId   String?  @map("payment_id")
+
+  description String?
+  reference   String?  @unique
+  
+  // TAGS & MÉTADONNÉES
+  tags        String?
+  metadata    String?
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, date])
+  @@index([companyId, type])
+  @@index([companyId, category])
+  @@map("transactions")
+}
+
+// ============================================================================
+// 6. FACTURES - VERSION PROFESSIONNELLE COMPLÈTE
+// ============================================================================
+
+model Invoice {
+  id              String    @id @default(uuid())
+  companyId       String    @map("company_id")
+  
+  // IDENTIFICATION
+  invoiceNumber   String    @unique @map("invoice_number")
+  reference       String?
+  poNumber        String?   @map("po_number") // Purchase Order Number
+  
+  // CLIENT
+  customerId      String    @map("customer_id")
+  
+  // DATES
+  issueDate       DateTime  @default(now()) @map("issue_date")
+  dueDate         DateTime  @map("due_date")
+  paidDate        DateTime? @map("paid_date")
+  sentDate        DateTime? @map("sent_date")
+  
+  // MONTANTS DÉTAILLÉS
+  subtotalHT      Float     @default(0) @map("subtotal_ht") // Sous-total Hors Taxes
+  discountAmount  Float     @default(0) @map("discount_amount")
+  totalTax        Float     @default(0) @map("total_tax")
+  totalTTC        Float     @map("total_ttc") // Total TTC
+  shippingCost    Float     @default(0) @map("shipping_cost")
+  
+  amount          Float     @default(0) // Déprécié, gardé pour compatibilité
+  currency        String    @default("FCFA")
+  exchangeRate    Float     @default(1.0) @map("exchange_rate")
+  
+  // STATUTS
+  status          String    @default("DRAFT") // DRAFT, SENT, VIEWED, PARTIAL, PAID, OVERDUE, CANCELLED, REFUNDED
+  
+  isPaid          Boolean   @default(false) @map("is_paid")
+  paymentStatus   String    @default("PENDING") @map("payment_status") // PENDING, PARTIAL, PAID, FAILED
+  amountPaid      Float     @default(0) @map("amount_paid")
+  amountDue       Float     @map("amount_due")
+  daysOverdue     Int       @default(0) @map("days_overdue")
+  
+  // PRÉDICTION & RISQUES (pour l'IA Prophet)
+  probability     Float     @default(0.8) // Probabilité de paiement
+  riskLevel       String    @default("LOW") @map("risk_level") // LOW, MEDIUM, HIGH, CRITICAL
+  predictedPaymentDate DateTime? @map("predicted_payment_date")
+  
+  // CONDITIONS DE PAIEMENT
+  paymentTerms    Int       @default(30) @map("payment_terms") // Délai en jours
+  paymentMethod   String?   @map("payment_method") // CASH, BANK_TRANSFER, MOBILE_MONEY, CHEQUE, CARD
+  lateFeeRate     Float     @default(0) @map("late_fee_rate") // Pénalités de retard
+  
+  // NOTES & DESCRIPTIONS
+  description     String?
+  notes           String?
+  terms           String?   // Conditions générales
+  footer          String?
+  
+  // SUIVI & RELANCES
+  reminderSent    Boolean   @default(false) @map("reminder_sent")
+  reminderDate    DateTime? @map("reminder_date")
+  reminderCount   Int       @default(0) @map("reminder_count")
+  nextReminderDate DateTime? @map("next_reminder_date")
+  
+  viewedAt        DateTime? @map("viewed_at")
+  viewCount       Int       @default(0) @map("view_count")
+  
+  // DOCUMENTS
+  pdfUrl          String?   @map("pdf_url")
+  attachments     String?   // JSON array
+  
+  // SIGNATURE ÉLECTRONIQUE
+  signedBy        String?   @map("signed_by")
+  signedAt        DateTime? @map("signed_at")
+  signatureUrl    String?   @map("signature_url")
+  
+  // RÉCURRENCE (pour factures automatiques)
+  isRecurring     Boolean   @default(false) @map("is_recurring")
+  recurringPeriod String?   @map("recurring_period") // WEEKLY, MONTHLY, QUARTERLY, YEARLY
+  nextInvoiceDate DateTime? @map("next_invoice_date")
+  parentInvoiceId String?   @map("parent_invoice_id")
+  
+  // MÉTADONNÉES
+  tags            String?
+  metadata        String?   // JSON pour données personnalisées
+  source          String?   // manual, imported, api, recurring
+  
+  // TIMESTAMPS
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  deletedAt       DateTime? @map("deleted_at") // Soft delete
+  
+  // RELATIONS
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  customer        Customer  @relation(fields: [customerId], references: [id])
+  items           InvoiceItem[]
+  payments        InvoicePayment[]
+  
+  @@index([companyId, status])
+  @@index([companyId, isPaid])
+  @@index([companyId, customerId])
+  @@index([customerId])
+  @@index([dueDate])
+  @@index([status, dueDate])
+  @@index([companyId, issueDate])
+  @@map("invoices")
+}
+
+// ============================================================================
+// 7. LIGNES DE FACTURE - DÉTAILLÉES
+// ============================================================================
+
+model InvoiceItem {
+  id             String    @id @default(uuid())
+  invoiceId      String    @map("invoice_id")
+  productId      String?   @map("product_id")
+  
+  // DESCRIPTION
+  description    String
+  category       String?
+  
+  // QUANTITÉS & PRIX
+  quantity       Float
+  unitPrice      Float     @map("unit_price")
+  
+  // REMISES
+  discountRate   Float     @default(0) @map("discount_rate") // En décimal (0.10 = 10%)
+  discountAmount Float     @default(0) @map("discount_amount")
+  
+  // CALCULS DÉTAILLÉS
+  subtotalHT     Float     @map("subtotal_ht") // Avant remise
+  subtotalAfterDiscount Float @map("subtotal_after_discount")
+  taxRate        Float     @default(0.20) @map("tax_rate")
+  taxAmount      Float     @map("tax_amount")
+  totalTTC       Float     @map("total_ttc")
+  
+  totalPrice     Float     @default(0) @map("total_price") // Déprécié
+  
+  // UNITÉS & MESURES
+  unit           String    @default("pcs")
+  
+  // MÉTADONNÉES
+  sortOrder      Int       @default(0) @map("sort_order")
+  notes          String?
+  
+  // RELATIONS
+  invoice        Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product        Product?  @relation(fields: [productId], references: [id])
+  
+  @@index([invoiceId])
+  @@index([productId])
+  @@map("invoice_items")
+}
+
+// ============================================================================
+// 8. PAIEMENTS DE FACTURES (Historique complet)
+// ============================================================================
+
+model InvoicePayment {
+  id          String   @id @default(uuid())
+  invoiceId   String   @map("invoice_id")
+  
+  amount      Float
+  paymentDate DateTime @default(now()) @map("payment_date")
+  
+  method      String   @default("BANK_TRANSFER") // CASH, BANK_TRANSFER, MOBILE_MONEY, CHEQUE, CARD
+  reference   String?
+  
+  // DÉTAILS SUPPLÉMENTAIRES
+  bankName    String?  @map("bank_name")
+  chequeNumber String? @map("cheque_number")
+  transactionId String? @map("transaction_id")
+  
+  // FRAIS
+  fees        Float    @default(0)
+  
+  notes       String?
+  
+  // STATUT
+  status      String   @default("COMPLETED") // PENDING, COMPLETED, FAILED, REFUNDED
+  
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  
+  @@index([invoiceId])
+  @@index([paymentDate])
+  @@map("invoice_payments")
+}
+
+// ============================================================================
+// 9. DÉPENSES / FACTURES FOURNISSEURS
+// ============================================================================
+
+model Expense {
+  id            String    @id @default(uuid())
+  companyId     String    @map("company_id")
+  
+  // IDENTIFICATION
+  expenseNumber String    @unique @map("expense_number")
+  supplierName  String    @map("supplier_name")
+  supplierEmail String?   @map("supplier_email")
+  supplierPhone String?   @map("supplier_phone")
+  
+  // DATES
+  expenseDate   DateTime  @default(now()) @map("expense_date")
+  dueDate       DateTime  @map("due_date")
+  paidDate      DateTime? @map("paid_date")
+  
+  // MONTANTS
+  subtotalHT    Float     @default(0) @map("subtotal_ht")
+  totalTax      Float     @default(0) @map("total_tax")
+  totalTTC      Float     @map("total_ttc")
+  amount        Float     @default(0) // Déprécié
+  currency      String    @default("FCFA")
+  
+  // STATUT
+  isPaid        Boolean   @default(false) @map("is_paid")
+  status        String    @default("PENDING") // PENDING, PAID, OVERDUE, CANCELLED
+  amountPaid    Float     @default(0) @map("amount_paid")
+  amountDue     Float     @map("amount_due")
+  
+  // CATÉGORISATION
+  category      String?   // rent, salary, utilities, supplies, etc.
+  isFlexible    Boolean   @default(false) @map("is_flexible") // Peut être reporté ?
+  priority      String    @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  
+  // DOCUMENTS
+  receiptUrl    String?   @map("receipt_url")
+  invoiceUrl    String?   @map("invoice_url")
+  
+  description   String?
+  notes         String?
+  reference     String?
+  
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  items         ExpenseItem[]
+
+  @@index([companyId, isPaid])
+  @@index([companyId, category])
+  @@index([dueDate])
+  @@map("expenses")
+}
+
+// ============================================================================
+// 10. LIGNES DE DÉPENSES
+// ============================================================================
+
+model ExpenseItem {
+  id          String   @id @default(uuid())
+  expenseId   String   @map("expense_id")
+  productId   String?  @map("product_id")
+  
+  description String
+  quantity    Float
+  unitPrice   Float    @map("unit_price")
+  
+  taxRate     Float    @default(0.20) @map("tax_rate")
+  taxAmount   Float    @map("tax_amount")
+  totalTTC    Float    @map("total_ttc")
+  
+  expense     Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  product     Product? @relation(fields: [productId], references: [id])
+  
+  @@index([expenseId])
+  @@map("expense_items")
+}
+
+// ============================================================================
+// 11. PAIEMENTS FOURNISSEURS (Ancien modèle - À migrer vers Expense)
+// ============================================================================
+
+model Payment {
+  id            String    @id @default(uuid())
+  companyId     String    @map("company_id")
+
+  paymentNumber String    @unique @map("payment_number")
+  supplierName  String    @map("supplier_name")
+
+  amount        Float
+  dueDate       DateTime  @map("due_date")
+
+  isPaid        Boolean   @default(false) @map("is_paid")
+  paidDate      DateTime? @map("paid_date")
+
+  category      String?
+  isFlexible    Boolean   @default(false) @map("is_flexible")
+
+  description   String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  company       Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, isPaid])
+  @@map("payments")
+}
+
+// ============================================================================
+// 12. PRÉDICTIONS (Prophet AI)
+// ============================================================================
+
+model Prediction {
+  id             String   @id @default(uuid())
+  companyId      String   @map("company_id")
+
+  predictionDays Int      @map("prediction_days")
+  currentBalance Float    @map("current_balance")
+
+  alertsCount    Int      @default(0) @map("alerts_count")
+  trend          String   // POSITIVE, NEGATIVE, STABLE, VOLATILE
+
+  result         String   // JSON complet de la prédiction
+
+  eventsUsed     Int      @default(0) @map("events_used")
+  modelVersion   String   @default("2.1") @map("model_version")
+  
+  // MÉTADONNÉES
+  dataQuality    String?  @map("data_quality") // EXCELLENT, GOOD, FAIR, POOR
+  confidence     Float    @default(0.8)
+
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
+  @@map("predictions")
+}
+
+// ============================================================================
+// 13. STATISTIQUES CLIENTS (Pour l'IA)
+// ============================================================================
+
+model ClientStats {
+  id               String    @id @default(uuid())
+  companyId        String    @map("company_id")
+  clientId         String    @map("client_id")
+  clientName       String    @map("client_name")
+
+  // VOLUMES
+  totalInvoices    Int       @default(0) @map("total_invoices")
+  totalPaid        Int       @default(0) @map("total_paid")
+  paidOnTime       Int       @default(0) @map("paid_on_time")
+  paidLate         Int       @default(0) @map("paid_late")
+  unpaid           Int       @default(0)
+  
+  // MONTANTS
+  totalRevenue     Float     @default(0) @map("total_revenue")
+  avgInvoiceAmount Float     @default(0) @map("avg_invoice_amount")
+  
+  // DÉLAIS
+  averageDelayDays Float     @default(0) @map("average_delay_days")
+  maxDelayDays     Int       @default(0) @map("max_delay_days")
+  
+  // SCORE & RISQUE
+  reliabilityScore Float     @default(0.8) @map("reliability_score")
+  riskLevel        String    @default("LOW") @map("risk_level")
+  
+  // DATES
+  lastInvoiceDate  DateTime? @map("last_invoice_date")
+  lastPaymentDate  DateTime? @map("last_payment_date")
+
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, clientId])
+  @@index([companyId])
+  @@index([reliabilityScore])
+  @@map("client_stats")
+}
+
+// ============================================================================
+// 14. ALERTES
+// ============================================================================
+
+model Alert {
+  id          String    @id @default(uuid())
+  companyId   String    @map("company_id")
+
+  severity    String    // INFO, WARNING, CRITICAL, URGENT
+  type        String    // LOW_BALANCE, OVERDUE_INVOICE, PREDICTION_ALERT, STOCK_LOW, etc.
+
+  title       String
+  message     String
+
+  alertDate   DateTime  @map("alert_date")
+  daysUntil   Int       @map("days_until")
+
+  balance     Float?
+  metadata    String?   // JSON pour données supplémentaires
+
+  isRead      Boolean   @default(false) @map("is_read")
+  isResolved  Boolean   @default(false) @map("is_resolved")
+  
+  // ACTIONS AUTOMATIQUES
+  actionTaken String?   @map("action_taken")
+  actionDate  DateTime? @map("action_date")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([companyId, severity, isRead])
+  @@index([companyId, isResolved])
+  @@map("alerts")
+}

@@ -1,0 +1,102 @@
+import { CompaniesService } from './companies.service';
+import { CreateCompanyDto } from './dto/create-company.dto';
+export declare class CompaniesController {
+    private companiesService;
+    constructor(companiesService: CompaniesService);
+    getCurrentCompany(req: any): Promise<{
+        email: string;
+        name: string;
+        country: string;
+        id: string;
+        createdAt: Date;
+        currentBalance: number;
+        currency: string;
+        plan: string;
+        planExpiry: Date;
+        maxPredictions: number;
+        maxUsers: number;
+    }>;
+    getMyCompanies(req: any): Promise<{
+        email: string;
+        name: string;
+        country: string;
+        id: string;
+        createdAt: Date;
+        currentBalance: number;
+        currency: string;
+        plan: string;
+        planExpiry: Date;
+        maxPredictions: number;
+        maxUsers: number;
+    }[]>;
+    getCompanyById(id: string, req: any): Promise<{
+        owner: {
+            email: string;
+            name: string;
+            id: string;
+            role: string;
+        };
+    } & {
+        email: string;
+        name: string;
+        phone: string | null;
+        country: string;
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        address: string | null;
+        logo: string | null;
+        website: string | null;
+        taxId: string | null;
+        registrationNumber: string | null;
+        currentBalance: number;
+        currency: string;
+        timezone: string;
+        ownerId: string;
+        plan: string;
+        planExpiry: Date | null;
+        trialEndsAt: Date | null;
+        maxPredictions: number;
+        maxUsers: number;
+        maxInvoices: number;
+        maxCustomers: number;
+        defaultPaymentTerms: number;
+        defaultTaxRate: number;
+        invoicePrefix: string | null;
+    }>;
+    createCompany(dto: CreateCompanyDto, req: any): Promise<{
+        email: string;
+        name: string;
+        phone: string | null;
+        country: string;
+        id: string;
+        isActive: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+        address: string | null;
+        logo: string | null;
+        website: string | null;
+        taxId: string | null;
+        registrationNumber: string | null;
+        currentBalance: number;
+        currency: string;
+        timezone: string;
+        ownerId: string;
+        plan: string;
+        planExpiry: Date | null;
+        trialEndsAt: Date | null;
+        maxPredictions: number;
+        maxUsers: number;
+        maxInvoices: number;
+        maxCustomers: number;
+        defaultPaymentTerms: number;
+        defaultTaxRate: number;
+        invoicePrefix: string | null;
+    }>;
+    getBalance(id: string, req: any): Promise<{
+        balance: number;
+        currency: string;
+    }>;
+    private verifyOwnership;
+}

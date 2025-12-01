@@ -1,0 +1,98 @@
+{
+  "historical_data": [
+    {"date": "2024-10-21", "amount": 520000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-10-22", "amount": -180000, "type": "expense", "description": "Achat marchandise"},
+    {"date": "2024-10-23", "amount": 480000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-10-24", "amount": -150000, "type": "expense", "description": "Salaires employés"},
+    {"date": "2024-10-25", "amount": 510000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-10-26", "amount": -200000, "type": "expense", "description": "Loyer"},
+    {"date": "2024-10-27", "amount": 490000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-10-28", "amount": -120000, "type": "expense", "description": "Électricité"},
+    {"date": "2024-10-29", "amount": 530000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-10-30", "amount": -190000, "type": "expense", "description": "Transport"},
+    {"date": "2024-10-31", "amount": 470000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-01", "amount": -160000, "type": "expense", "description": "Fournitures"},
+    {"date": "2024-11-02", "amount": 540000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-03", "amount": -210000, "type": "expense", "description": "Maintenance"},
+    {"date": "2024-11-04", "amount": 500000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-05", "amount": -175000, "type": "expense", "description": "Assurance"},
+    {"date": "2024-11-06", "amount": 515000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-07", "amount": -195000, "type": "expense", "description": "Marketing"},
+    {"date": "2024-11-08", "amount": 485000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-09", "amount": -140000, "type": "expense", "description": "Téléphone/Internet"},
+    {"date": "2024-11-10", "amount": 525000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-11", "amount": -185000, "type": "expense", "description": "Carburant"},
+    {"date": "2024-11-12", "amount": 495000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-13", "amount": -170000, "type": "expense", "description": "Réparations"},
+    {"date": "2024-11-14", "amount": 535000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-15", "amount": -155000, "type": "expense", "description": "Formation staff"},
+    {"date": "2024-11-16", "amount": 505000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-17", "amount": -200000, "type": "expense", "description": "Impôts"},
+    {"date": "2024-11-18", "amount": 520000, "type": "sale", "description": "Vente boutique"},
+    {"date": "2024-11-19", "amount": -165000, "type": "expense", "description": "Nettoyage"}
+  ],
+  
+  "current_balance": 2500000,
+  
+  "prediction_days": 15,
+  
+  "unpaid_invoices": [
+    {
+      "invoice_id": "INV-001",
+      "client_name": "Restaurant Le Baobab",
+      "amount": 800000,
+      "due_date": "2024-11-18",
+      "days_overdue": 0,
+      "probability": 0.85,
+      "description": "Fourniture matériel"
+    },
+    {
+      "invoice_id": "INV-002",
+      "client_name": "Boutique Mode Africaine",
+      "amount": 1200000,
+      "due_date": "2024-11-22",
+      "days_overdue": 5,
+      "probability": 0.65,
+      "description": "Livraison tissus"
+    },
+    {
+      "invoice_id": "INV-003",
+      "client_name": "Hôtel Ivoire",
+      "amount": 450000,
+      "due_date": "2024-11-25",
+      "days_overdue": 0,
+      "probability": 0.90,
+      "description": "Services traiteur"
+    }
+  ],
+  
+  "upcoming_payments": [
+    {
+      "payment_id": "PAY-001",
+      "supplier_name": "Fournisseur Général SARL",
+      "amount": 950000,
+      "due_date": "2024-11-20",
+      "category": "inventory",
+      "is_flexible": true,
+      "description": "Réapprovisionnement stock"
+    },
+    {
+      "payment_id": "PAY-002",
+      "supplier_name": "Salaires Employés",
+      "amount": 800000,
+      "due_date": "2024-11-25",
+      "category": "payroll",
+      "is_flexible": false,
+      "description": "Paie mensuelle (OBLIGATOIRE)"
+    },
+    {
+      "payment_id": "PAY-003",
+      "supplier_name": "Propriétaire Immeuble",
+      "amount": 600000,
+      "due_date": "2024-11-28",
+      "category": "rent",
+      "is_flexible": false,
+      "description": "Loyer mensuel"
+    }
+  ]
+}
